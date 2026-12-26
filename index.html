@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Słówka A1–C2</title>
+<meta name="claude:search" content="Aplikacja do nauki angielskich słówek dla Polaków. Fiszki i quiz z poziomami A1–C2 oraz tematami takimi jak praca i podróże, z wymową i zapisem postępów.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eaf0ee;--card:#fff;--ink:#14264a;--mute:#566580;--line:#c9d6d3;--mark:#ffe066;--ok:#17805a;--no:#c2415b;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1a30;--card:#1a2946;--ink:#edf3ff;--mute:#a7b5d0;--line:#33456a;--mark:#6b5a10;--ok:#5fd3a4;--no:#ff8da1;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f1a30;--card:#1a2946;--ink:#edf3ff;--mute:#a7b5d0;--line:#33456a;--mark:#6b5a10;--ok:#5fd3a4;--no:#ff8da1;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+main{max-width:460px;margin:auto;padding:20px 16px}
+h1{font:700 2rem/1.1 'Bricolage Grotesque',sans-serif;margin:0 0 14px}
+button{font:600 1rem Figtree,system-ui,sans-serif;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chips button{padding:6px 12px;font-size:.9rem}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.card{width:100%;min-height:270px;margin-top:8px;border-radius:20px;padding:24px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;text-align:center;background:var(--card) repeating-linear-gradient(transparent 0 33px,var(--line) 33px 34px)}
+.word{font:700 2.2rem/1.2 'Bricolage Grotesque',sans-serif;overflow-wrap:anywhere}
+.tr{font-size:1.5rem;font-weight:600;background:var(--mark);padding:2px 10px}
+.mute{color:var(--mute);font-weight:400;font-size:.95rem}
+.ok{border-color:var(--ok);color:var(--ok)}.no{border-color:var(--no);color:var(--no)}
+.opts{display:grid;gap:8px;margin-top:10px}
+progress{width:100%;height:8px;accent-color:var(--ok)}
+.item{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line)}
+</style>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Słówka">
+</head>
+<body>
+<main>
+<h1>Słówka</h1>
+<div class="chips" id="cats"></div>
+<div class="chips" id="modes"></div>
+<progress id="bar" value="0" max="1" aria-label="Postęp w zestawie"></progress>
+<div class="mute" id="stat"></div>
+<div id="view"></div>
+</main>
+<script>
+const D={
+A1:`house|dom|My house is small.
+water|woda|Can I have some water?
+friend|przyjaciel|She is my best friend.
+breakfast|śniadanie|I eat breakfast at seven.
+cheap|tani|This bag is cheap.
+open|otwierać|Open the window, please.
+week|tydzień|See you next week.
+happy|szczęśliwy|I am happy today.
+buy|kupować|I want to buy bread.
+family|rodzina|I love my family.`,
+A2:`borrow|pożyczać (od kogoś)|Can I borrow your pen?
+journey|podróż|The journey took two hours.
+weather|pogoda|The weather is nice.
+decide|decydować|I can't decide.
+crowded|zatłoczony|The bus was crowded.
+healthy|zdrowy|Eat healthy food.
+neighbour|sąsiad|My neighbour is friendly.
+invite|zapraszać|They invited us to dinner.
+already|już|I have already eaten.
+quiet|cichy|It's a quiet street.`,
+B1:`achieve|osiągnąć|You can achieve your goals.
+improve|poprawiać|I want to improve my English.
+advice|rada|Let me give you some advice.
+available|dostępny|Is this room available?
+environment|środowisko|We must protect the environment.
+although|chociaż|Although it rained, we went out.
+experience|doświadczenie|He has a lot of experience.
+avoid|unikać|Avoid the city centre.
+reliable|niezawodny|It's a reliable car.
+opportunity|okazja, szansa|It's a great opportunity.`,
+B2:`acknowledge|przyznać, uznać|He acknowledged his mistake.
+reluctant|niechętny|She was reluctant to leave.
+thorough|dokładny|We did a thorough check.
+undermine|podważać|Don't undermine her confidence.
+sustainable|zrównoważony|We need sustainable energy.
+overwhelmed|przytłoczony|I feel overwhelmed.
+tackle|zmierzyć się z|Let's tackle this problem.
+consistent|konsekwentny|Be consistent in practice.
+assume|zakładać|I assume you're right.
+widespread|powszechny|The problem is widespread.`,
+C1:`meticulous|skrupulatny|He keeps meticulous records.
+compelling|przekonujący|That's a compelling argument.
+alleviate|łagodzić|This may alleviate the pain.
+ubiquitous|wszechobecny|Phones are ubiquitous.
+detrimental|szkodliwy|Stress is detrimental to health.
+scrutiny|wnikliwa analiza|The plan is under scrutiny.
+bolster|wzmacniać|The news bolstered morale.
+nuance|niuans|He missed the nuance.
+inadvertently|niechcący|I inadvertently deleted it.
+resilient|odporny|Children are often resilient.`,
+C2:`obfuscate|zaciemniać, gmatwać|Jargon can obfuscate meaning.
+perfunctory|pobieżny, zdawkowy|He gave a perfunctory nod.
+ephemeral|ulotny|Fame is ephemeral.
+equivocate|kluczyć, mówić wymijająco|Stop equivocating.
+quintessential|typowy, wzorcowy|It's the quintessential English village.
+fastidious|wybredny|She is fastidious about hygiene.
+exacerbate|zaostrzać, pogarszać|This will exacerbate the crisis.
+sycophant|pochlebca|He is surrounded by sycophants.
+magnanimous|wielkoduszny|Be magnanimous in victory.
+laconic|lakoniczny|His reply was laconic.`,
+Praca:`deadline|ostateczny termin|We met the deadline.
+meeting|spotkanie|The meeting starts at ten.
+salary|pensja|The salary is paid monthly.
+colleague|współpracownik|Ask a colleague.
+hire|zatrudniać|We want to hire two people.
+resign|złożyć wypowiedzenie|She decided to resign.
+invoice|faktura|Please send the invoice.
+schedule|harmonogram|What's your schedule?
+overtime|nadgodziny|I worked overtime.
+follow up|wrócić do sprawy|I'll follow up tomorrow.
+job interview|rozmowa o pracę|I have a job interview.
+raise|podwyżka|He asked for a raise.`,
+Podróże:`boarding pass|karta pokładowa|Show your boarding pass.
+luggage|bagaż|My luggage is lost.
+delay|opóźnienie|There is a short delay.
+booking|rezerwacja|I have a booking.
+receipt|paragon|Can I have a receipt?
+directions|wskazówki dojazdu|Can you give me directions?
+platform|peron|Go to platform two.
+return ticket|bilet powrotny|A return ticket, please.`,
+Potoczne:`hang out|spędzać razem czas|Let's hang out.
+figure out|rozgryźć|I'll figure it out.
+give up|poddać się|Don't give up!
+no worries|nie ma sprawy|No worries, it's fine.
+a piece of cake|bułka z masłem|The test was a piece of cake.
+run out of|wyczerpać zapas|We've run out of milk.
+call it a day|skończyć na dziś|Let's call it a day.
+look forward to|nie móc się doczekać|I look forward to it.`};
+const X={'A1': 'dog=pies;cat=kot;book=książka;table=stół;chair=krzesło;door=drzwi;window=okno;bed=łóżko;car=samochód;bus=autobus;train=pociąg;school=szkoła;teacher=nauczyciel;student=uczeń;mother=matka;father=ojciec;brother=brat;sister=siostra;child=dziecko;baby=niemowlę;man=mężczyzna;woman=kobieta;boy=chłopiec;girl=dziewczynka;name=imię;city=miasto;country=kraj;street=ulica;shop=sklep;money=pieniądze;bread=chleb;milk=mleko;egg=jajko;apple=jabłko;meat=mięso;fish=ryba;tea=herbata;coffee=kawa;day=dzień;night=noc;morning=poranek;evening=wieczór;month=miesiąc;year=rok;today=dzisiaj;tomorrow=jutro;yesterday=wczoraj;sun=słońce;rain=deszcz;snow=śnieg;big=duży;small=mały;new=nowy;old=stary;good=dobry;bad=zły;hot=gorący;cold=zimny;long=długi;short=krótki;red=czerwony;blue=niebieski;green=zielony;white=biały;black=czarny;eat=jeść;drink=pić;sleep=spać;go=iść;come=przychodzić;see=widzieć;hear=słyszeć;read=czytać;write=pisać;speak=mówić;work=pracować;play=grać, bawić się;run=biegać;walk=spacerować;sit=siedzieć;stand=stać;give=dawać;take=brać;like=lubić;want=chcieć;have=mieć;know=wiedzieć;head=głowa;hand=dłoń;leg=noga;eye=oko', 'A2': 'airport=lotnisko;station=dworzec;bridge=most;village=wieś;forest=las;mountain=góra;river=rzeka;lake=jezioro;island=wyspa;beach=plaża;holiday=wakacje;ticket=bilet;passport=paszport;map=mapa;suitcase=walizka;kitchen=kuchnia;bathroom=łazienka;bedroom=sypialnia;garden=ogród;stairs=schody;mirror=lustro;blanket=koc;pillow=poduszka;fridge=lodówka;oven=piekarnik;knife=nóż;fork=widelec;spoon=łyżka;plate=talerz;bottle=butelka;meal=posiłek;vegetable=warzywo;fruit=owoc;dessert=deser;customer=klient;price=cena;change=reszta, zmiana;wallet=portfel;gift=prezent;party=impreza;wedding=ślub;birthday=urodziny;hobby=hobby;exercise=ćwiczenie;team=drużyna;match=mecz;winner=zwycięzca;song=piosenka;picture=obraz;newspaper=gazeta;message=wiadomość;letter=list;question=pytanie;answer=odpowiedź;mistake=błąd;exam=egzamin;lesson=lekcja;language=język;word=słowo;sentence=zdanie;busy=zajęty;free=wolny, darmowy;expensive=drogi;dangerous=niebezpieczny;safe=bezpieczny;heavy=ciężki;light=lekki, światło;early=wcześnie;late=późno;tired=zmęczony;angry=zły, rozgniewany;worried=zmartwiony;boring=nudny;interesting=ciekawy;difficult=trudny;easy=łatwy;arrive=przybywać;leave=wychodzić;travel=podróżować;carry=nieść;bring=przynosić;choose=wybierać;forget=zapominać;remember=pamiętać;understand=rozumieć;explain=wyjaśniać;learn=uczyć się;teach=uczyć kogoś;cloud=chmura;wind=wiatr', 'B1': 'ability=zdolność;accident=wypadek;admit=przyznawać;advantage=zaleta;afford=móc sobie pozwolić;agreement=umowa, zgoda;amount=ilość;announce=ogłaszać;annoying=irytujący;apologise=przepraszać;appearance=wygląd;apply=składać podanie;argue=kłócić się;arrange=organizować;attend=uczęszczać;attitude=nastawienie;average=przeciętny;behaviour=zachowanie;belong=należeć;benefit=korzyść;borrowing=zapożyczenie;brave=odważny;cause=przyczyna;challenge=wyzwanie;choice=wybór;claim=twierdzić;compare=porównywać;complain=narzekać;confident=pewny siebie;consider=rozważać;contain=zawierać;convenient=wygodny;crime=przestępstwo;culture=kultura;custom=zwyczaj;damage=uszkodzenie;deal with=radzić sobie z;delighted=zachwycony;deny=zaprzeczać;depend=zależeć;describe=opisywać;develop=rozwijać;disappointed=rozczarowany;discover=odkrywać;effort=wysiłek;encourage=zachęcać;equipment=sprzęt;essential=niezbędny;expect=oczekiwać;fail=ponieść porażkę;familiar=znajomy;fear=strach;generous=hojny;government=rząd;grateful=wdzięczny;growth=wzrost;habit=nawyk;honest=uczciwy;however=jednak;income=dochód;increase=zwiększać;influence=wpływ;injury=uraz;knowledge=wiedza;lack=brak;manage=zarządzać, dać radę;mention=wspominać;necessary=konieczny;notice=zauważać;offer=oferować;opinion=opinia;patient=cierpliwy;performance=występ, wyniki;persuade=przekonywać;pollution=zanieczyszczenie;prevent=zapobiegać;produce=produkować;promise=obiecywać;proud=dumny;provide=zapewniać;purpose=cel;realise=uświadomić sobie;recommend=polecać;reduce=zmniejszać;refuse=odmawiać;relationship=związek, relacja;require=wymagać;research=badania;respect=szacunek;result=wynik;risk=ryzyko;solution=rozwiązanie;succeed=odnieść sukces;suggest=sugerować;support=wspierać;suppose=przypuszczać', 'Praca': 'employee=pracownik;employer=pracodawca;manager=kierownik;boss=szef;staff=personel;team leader=lider zespołu;CEO=dyrektor generalny;intern=stażysta;trainee=praktykant;client=klient firmy;supplier=dostawca;department=dział;headquarters=siedziba główna;branch=oddział;office=biuro;desk=biurko;shift=zmiana;full-time=na pełny etat;part-time=na pół etatu;remote work=praca zdalna;contract=umowa;probation period=okres próbny;notice period=okres wypowiedzenia;application=podanie;CV=życiorys;cover letter=list motywacyjny;candidate=kandydat;recruitment=rekrutacja;vacancy=wakat;skills=umiejętności;qualifications=kwalifikacje;experience=doświadczenie;training=szkolenie;promotion=awans;bonus=premia;wage=płaca godzinowa;payslip=pasek wypłaty;tax=podatek;pension=emerytura;sick leave=zwolnienie lekarskie;annual leave=urlop wypoczynkowy;maternity leave=urlop macierzyński;day off=dzień wolny;break=przerwa;task=zadanie;duty=obowiązek;responsibility=odpowiedzialność;goal=cel;project=projekt;report=raport;presentation=prezentacja;agenda=plan spotkania;minutes=protokół;attachment=załącznik;signature=podpis;document=dokument;file=plik;folder=teczka, folder;printer=drukarka;budget=budżet;profit=zysk;loss=strata;revenue=przychód;cost=koszt;payment=płatność;order=zamówienie;delivery=dostawa;stock=zapasy;warehouse=magazyn;quote=wycena;discount=rabat;agreement=porozumienie;negotiation=negocjacje;feedback=informacja zwrotna;performance review=ocena pracownicza;workload=obciążenie pracą;priority=priorytet;appointment=umówione spotkanie;conference=konferencja;business trip=delegacja;competitor=konkurent;market=rynek;sales=sprzedaż;marketing=marketing;accounting=księgowość;lay off=zwalniać z redukcji;fire=zwolnić dyscyplinarnie;retire=przejść na emeryturę;apply for=ubiegać się o;take over=przejmować', 'Jedzenie': 'butter=masło;cheese=ser;flour=mąka;sugar=cukier;salt=sól;pepper=pieprz;onion=cebula;garlic=czosnek;carrot=marchew;potato=ziemniak;cucumber=ogórek;cabbage=kapusta;strawberry=truskawka;pear=gruszka;plum=śliwka;chicken=kurczak;pork=wieprzowina;beef=wołowina;bake=piec;boil=gotować', 'Zdrowie': 'doctor=lekarz;nurse=pielęgniarka;headache=ból głowy;fever=gorączka;cough=kaszel;sore throat=ból gardła;runny nose=katar;flu=grypa;medicine=lekarstwo;prescription=recepta;pharmacy=apteka;surgery=operacja;wound=rana;bruise=siniak;bandage=bandaż;allergy=alergia;dizzy=mający zawroty głowy;heal=goić się;symptom=objaw;check-up=badanie kontrolne', 'Technologia': 'screen=ekran;keyboard=klawiatura;mouse=mysz;laptop=laptop;charger=ładowarka;battery=bateria;password=hasło;username=nazwa użytkownika;website=strona internetowa;browser=przeglądarka;download=pobierać;upload=wysyłać plik;update=aktualizacja;settings=ustawienia;device=urządzenie;network=sieć;software=oprogramowanie;backup=kopia zapasowa;delete=usuwać;log in=zalogować się', 'Dom': 'roof=dach;ceiling=sufit;floor=podłoga;wall=ściana;carpet=dywan;curtain=zasłona;wardrobe=szafa;shelf=półka;drawer=szuflada;sink=zlew;tap=kran;shower=prysznic;towel=ręcznik;washing machine=pralka;vacuum cleaner=odkurzacz;broom=miotła;bin=kosz na śmieci;key=klucz;rent=czynsz;neighbourhood=okolica'};
+for(const k in X){const have=new Set((D[k]||'').split('\n').map(l=>l.split('|')[0]));const add=X[k].split(';').map(x=>x.split('=')).filter(a=>!have.has(a[0])).map(a=>a.join('|')).join('\n');D[k]=D[k]?D[k]+'\n'+add:add}
+const Y={'B2': 'abandon=porzucać;abstract=abstrakcyjny;accomplish=dokonać;accurate=precyzyjny;acquire=nabywać;adequate=wystarczający;adjust=dostosować;advocate=orędować;alter=zmieniać;ambitious=ambitny;anticipate=przewidywać;apparent=widoczny, oczywisty;appeal=odwołanie, apel;approach=podejście;appropriate=odpowiedni;arise=pojawiać się;assess=oceniać;assumption=założenie;attempt=próba;aware=świadomy;barely=ledwo;bias=uprzedzenie;boost=zwiększać, pobudzać;breakthrough=przełom;burden=ciężar;capable=zdolny;cease=zaprzestać;circumstances=okoliczności;commit=zobowiązać się;comprehensive=wszechstronny;concern=obawa;conduct=przeprowadzać;consequence=konsekwencja;considerable=znaczny;constraint=ograniczenie;contribute=przyczyniać się;controversial=kontrowersyjny;convince=przekonać;crucial=kluczowy;curiosity=ciekawość;decline=spadek, odmówić;dedicate=poświęcać;demand=popyt, żądać;deprive=pozbawiać;deserve=zasługiwać;despite=pomimo;determine=ustalać;distinct=odrębny;diverse=różnorodny;dominate=dominować;eager=chętny;efficient=wydajny;eliminate=usuwać;emerge=wyłaniać się;emphasize=podkreślać;enhance=ulepszać;ensure=zapewnić;establish=ustanowić;evaluate=ewaluować;evidence=dowody;expand=poszerzać;exploit=wykorzystywać;expose=narażać, ujawniać;feasible=wykonalny;flaw=wada;fluctuate=wahać się;foster=sprzyjać;fulfil=spełniać;genuine=prawdziwy, szczery;grasp=pojmować;hazard=zagrożenie;hence=stąd;hesitate=wahać się, zwlekać;highlight=uwypuklać;hinder=utrudniać;imply=sugerować, implikować;impose=narzucać;incentive=zachęta;inevitable=nieunikniony;initial=początkowy;insight=wgląd;intend=zamierzać;maintain=utrzymywać;major=główny;neglect=zaniedbywać;obstacle=przeszkoda;obtain=uzyskać;occur=zdarzać się;outcome=rezultat;overcome=przezwyciężyć;perceive=postrzegać;persist=utrzymywać się;pursue=dążyć;reinforce=wzmacniać;retain=zachować;reveal=ujawniać;scarce=rzadki, skąpy;shortage=niedobór;significant=istotny;strive=usilnie się starać;sufficient=dostateczny;threaten=grozić;thrive=kwitnąć;trigger=wywoływać;vague=niejasny;vital=niezbędny do życia;withdraw=wycofać;yield=przynosić plon', 'C1': 'abundant=obfity;acclaim=uznanie;adamant=nieugięty;adept=biegły;adverse=niekorzystny;allegedly=rzekomo;ambiguous=dwuznaczny;ample=aż nadto;apprehensive=pełen obaw;arbitrary=arbitralny;articulate=elokwentny;astute=bystry;augment=powiększać;benevolent=życzliwy;blatant=rażący;candid=szczery, otwarty;coerce=zmuszać;coherent=spójny;complacent=zadowolony z siebie;concede=przyznać niechętnie;concise=zwięzły;condone=przyzwalać;conducive=sprzyjający;conspicuous=rzucający się w oczy;contemplate=rozmyślać;contentious=sporny;conundrum=zagadka, dylemat;convoluted=zawiły;corroborate=potwierdzać;covert=tajny;credible=wiarygodny;cumbersome=nieporęczny;curtail=ograniczać;daunting=onieśmielający;deem=uznać za;deliberate=celowy;deplete=wyczerpywać;deter=odstraszać;deviate=zbaczać;diligent=pilny;discern=dostrzegać;discrepancy=rozbieżność;disparity=nierówność;disrupt=zakłócać;dubious=wątpliwy;elicit=wywołać reakcję;elusive=nieuchwytny;embody=ucieleśniać;endeavour=przedsięwzięcie;engender=rodzić, powodować;entail=pociągać za sobą;erratic=nieregularny;exemplify=być przykładem;exonerate=uniewinnić;fervent=żarliwy;flagrant=jawny, skandaliczny;forthright=prostolinijny;frugal=oszczędny;futile=daremny;hamper=hamować;impartial=bezstronny;impeccable=nienaganny;impede=utrudniać;imminent=nieuchronny;incessant=nieustanny;incur=ponosić koszty;indispensable=niezastąpiony;inept=nieudolny;inherent=nieodłączny;innate=wrodzony;insidious=podstępny;intricate=misterny;jeopardize=narażać na szwank;juxtapose=zestawiać;lament=ubolewać;lenient=pobłażliwy;lucrative=dochodowy;mitigate=złagodzić skutki;mundane=przyziemny;notorious=osławiony;obsolete=przestarzały;ominous=złowieszczy;onerous=uciążliwy;ostensibly=pozornie;paramount=nadrzędny;pertinent=trafny, na temat;pervasive=przenikający;plausible=prawdopodobny;poignant=przejmujący;pragmatic=pragmatyczny;precarious=niepewny, chwiejny;preclude=wykluczać;prevalent=rozpowszechniony;proficient=wprawny;prolific=płodny twórczo;prudent=roztropny;quell=stłumić;rampant=szerzący się;rebuke=upomnienie;relinquish=zrzec się;remorse=skrucha;repudiate=odrzucać;rigorous=rygorystyczny;salient=najistotniejszy;sparse=rzadko rozsiany;stagnant=w zastoju;stringent=surowy (o przepisach);succinct=treściwy;superfluous=zbędny;tangible=namacalny;tenacious=wytrwały;thwart=udaremnić;unprecedented=bezprecedensowy;versatile=wszechstronnie uzdolniony;viable=realny, wykonalny;volatile=niestabilny;wane=słabnąć;warrant=uzasadniać;zeal=zapał', 'C2': 'abstruse=zawiły, niezrozumiały;acerbic=uszczypliwy;acrimonious=zjadliwy;alacrity=ochoczość;anathema=rzecz znienawidzona;antithesis=przeciwieństwo;apocryphal=niepotwierdzony, zmyślony;arcane=tajemny;assiduous=niezwykle pilny;bellicose=wojowniczy;bombastic=napuszony;capricious=kapryśny;castigate=ostro krytykować;caustic=żrący, cięty;chicanery=krętactwo;circumspect=ostrożny;cogent=nieodparty (o argumencie);conflagration=pożoga;contrite=skruszony;cursory=powierzchowny;dearth=niedostatek;deleterious=zgubny;demagogue=demagog;denigrate=oczerniać;deride=wyszydzać;desultory=bezładny;diatribe=ostra tyrada;didactic=moralizatorski;diffident=nieśmiały;dilettante=dyletant;dissemble=udawać, kryć zamiary;ebullient=tryskający entuzjazmem;effrontery=tupet;egregious=karygodny;enervate=osłabiać;enigmatic=enigmatyczny;erudite=uczony, oczytany;eschew=unikać z zasady;esoteric=dla wtajemniczonych;evanescent=przemijający;execrable=ohydny;expedient=korzystny doraźnie;fatuous=niemądry;feckless=nieodpowiedzialny;garrulous=gadatliwy;grandiloquent=górnolotny;hackneyed=oklepany;harangue=przemowa pełna wyrzutów;iconoclast=obrazoburca;idiosyncrasy=dziwactwo, swoista cecha;ignominious=haniebny;impecunious=bez grosza;imperturbable=niewzruszony;impetuous=porywczy;implacable=nieubłagany;impugn=kwestionować;inchoate=w zalążku;incorrigible=niepoprawny;indefatigable=niestrudzony;ineffable=niewysłowiony;inexorable=niepowstrzymany;ingratiate=wkradać się w łaski;insouciant=beztroski;intransigent=nieprzejednany;inveterate=zatwardziały, nałogowy;irascible=drażliwy;loquacious=rozmowny;lugubrious=ponury;magniloquent=pompatyczny;malevolent=wrogo nastawiony;mendacious=kłamliwy;mercurial=zmienny w nastrojach;munificent=hojny ponad miarę;nefarious=niecny;obdurate=uparty, nieczuły;obsequious=służalczy;officious=nadgorliwy;opulent=przepyszny, bogaty;panacea=lek na wszystko;paucity=skąpość, niedobór;pejorative=pogardliwy;penchant=upodobanie;pernicious=szkodliwy, zgubny;perspicacious=przenikliwy;petulant=nadąsany;platitude=frazes;plethora=nadmiar;pontificate=mędrkować;precocious=przedwcześnie rozwinięty;prevaricate=wykręcać się;probity=prawość;proclivity=skłonność;profligate=rozrzutny;propitious=pomyślny;pugnacious=zadziorny;pusillanimous=bojaźliwy;querulous=zrzędliwy;recalcitrant=krnąbrny;recondite=mało znany, trudny;sagacious=mądry, przewidujący;sanguine=optymistyczny;surreptitious=potajemny;taciturn=małomówny;trenchant=cięty i trafny;truculent=agresywny, kłótliwy;ubiquity=wszechobecność;unctuous=przymilny;vacillate=chwiać się w decyzji;venerate=czcić;verbose=rozwlekły;vicissitude=zmienna kolej losu;vitriolic=jadowity;zenith=zenit', 'A1': 'arm=ramię;foot=stopa;mouth=usta;nose=nos;ear=ucho;shirt=koszula;shoe=but;hat=kapelusz;coat=płaszcz;dress=sukienka;park=park;tree=drzewo;flower=kwiat;bird=ptak;horse=koń;cow=krowa;room=pokój;phone=telefon;pen=długopis;bag=torba;yellow=żółty;brown=brązowy;one=jeden;two=dwa;three=trzy;Monday=poniedziałek;Sunday=niedziela;summer=lato;winter=zima;spring=wiosna;autumn=jesień;swim=pływać;sing=śpiewać;dance=tańczyć;cook=gotować;help=pomagać;love=kochać;live=mieszkać;start=zaczynać;stop=przestać', 'A2': 'abroad=za granicą;accept=przyjmować;adult=dorosły;afraid=przestraszony;alone=sam;also=również;always=zawsze;never=nigdy;sometimes=czasami;often=często;between=pomiędzy;behind=za;opposite=naprzeciwko;believe=wierzyć;break=łamać;build=budować;catch=łapać;collect=zbierać;cost=kosztować;cry=płakać;laugh=śmiać się;hope=mieć nadzieję;lose=gubić, przegrywać;win=wygrywać;pay=płacić;send=wysyłać;spend=wydawać;borrow=pożyczać od kogoś;lend=pożyczać komuś;wait=czekać', 'B1': 'ancient=starożytny;available=dostępny;bargain=okazja cenowa;borrow=pożyczać;career=kariera;community=społeczność;competition=konkurencja;confirm=potwierdzać;connect=łączyć;customer service=obsługa klienta;decrease=zmniejszać się;deliver=dostarczać;destroy=niszczyć;disease=choroba;earn=zarabiać;education=edukacja;electricity=prąd;generation=pokolenie;ignore=ignorować;imagine=wyobrażać sobie;improve=poprawiać;include=zawierać w sobie;invent=wynaleźć;journey=podróż;law=prawo;local=miejscowy;measure=mierzyć;organise=organizować;population=ludność;protect=chronić'};
+for(const k in Y){const have=new Set(D[k].split('\n').map(l=>l.split('|')[0]));D[k]+=Y[k].split(';').map(x=>x.split('=')).filter(a=>!have.has(a[0])).map(a=>'\n'+a.join('|')).join('')}
+const Z={'Jedzenie': 'food=jedzenie;rice=ryż;pasta=makaron;soup=zupa;salad=sałatka;sandwich=kanapka;roll=bułka;cream=śmietana;yoghurt=jogurt;honey=miód;jam=dżem;oil=olej;olive oil=oliwa;vinegar=ocet;sausage=kiełbasa;ham=szynka;bacon=boczek;turkey=indyk;duck=kaczka;salmon=łosoś;tuna=tuńczyk;herring=śledź;shrimp=krewetka;tomato=pomidor;lettuce=sałata;spinach=szpinak;broccoli=brokuł;cauliflower=kalafior;mushroom=grzyb;beetroot=burak;radish=rzodkiewka;pea=groszek;bean=fasola;lentils=soczewica;leek=por;celery=seler naciowy;parsley=pietruszka (natka);dill=koperek;banana=banan;orange=pomarańcza;lemon=cytryna;cherry=wiśnia;peach=brzoskwinia;grapes=winogrona;watermelon=arbuz;raspberry=malina;blueberry=borówka;blackcurrant=czarna porzeczka;apricot=morela;pineapple=ananas;nut=orzech;almond=migdał;raisin=rodzynka;cake=ciasto;cookie=ciastko;ice cream=lody;chocolate=czekolada;pancake=naleśnik;dumplings=pierogi;porridge=owsianka;cereal=płatki śniadaniowe;juice=sok;sparkling water=woda gazowana;still water=woda niegazowana;beer=piwo;wine=wino;fry=smażyć;roast=piec mięso;grill=grillować;steam=gotować na parze;chop=siekać;slice=kroić w plastry;peel=obierać;stir=mieszać;pour=nalewać;season=przyprawiać;taste=smakować;recipe=przepis;ingredient=składnik;starter=przystawka;main course=danie główne;side dish=dodatek;bill=rachunek;tip=napiwek;waiter=kelner;sweet=słodki;sour=kwaśny;bitter=gorzki;salty=słony;spicy=ostry;raw=surowy;ripe=dojrzały', 'Zdrowie': 'health=zdrowie;illness=choroba;patient=pacjent;dentist=dentysta;GP=lekarz rodzinny;specialist=specjalista;surgeon=chirurg;hospital=szpital;clinic=przychodnia;ambulance=karetka;emergency=nagły przypadek;appointment=wizyta;referral=skierowanie;insurance=ubezpieczenie;pill=tabletka;painkiller=lek przeciwbólowy;antibiotic=antybiotyk;syrup=syrop;ointment=maść;drops=krople;injection=zastrzyk;vaccine=szczepionka;dose=dawka;side effect=skutek uboczny;blood=krew;bone=kość;muscle=mięsień;joint=staw;skin=skóra;heart=serce;lung=płuco;liver=wątroba;kidney=nerka;stomach=żołądek;brain=mózg;throat=gardło;chest=klatka piersiowa;back=plecy;neck=szyja;shoulder=bark;elbow=łokieć;wrist=nadgarstek;knee=kolano;ankle=kostka u nogi;tooth=ząb;tongue=język;pain=ból;ache=tępy ból;toothache=ból zęba;stomach ache=ból brzucha;backache=ból pleców;cold=przeziębienie;infection=infekcja;virus=wirus;rash=wysypka;swelling=opuchlizna;itch=swędzenie;nausea=mdłości;vomit=wymiotować;sneeze=kichać;faint=zemdleć;bleed=krwawić;burn=oparzenie;cut=skaleczenie;sprain=skręcenie;fracture=złamanie;scar=blizna;blister=pęcherz;asthma=astma;diabetes=cukrzyca;high blood pressure=nadciśnienie;heart attack=zawał;stroke=udar;blood test=badanie krwi;X-ray=rentgen;scan=badanie obrazowe;diagnosis=diagnoza;treatment=leczenie;therapy=terapia;recovery=powrót do zdrowia;rest=odpoczynek;diet=dieta;healthy=zdrowy;ill=chory;sore=obolały;swollen=spuchnięty;pregnant=w ciąży;plaster=plaster;stitches=szwy;crutches=kule;wheelchair=wózek inwalidzki', 'Technologia': 'computer=komputer;tablet=tablet;smartphone=smartfon;monitor=monitor;printer=drukarka;scanner=skaner;speaker=głośnik;headphones=słuchawki;microphone=mikrofon;webcam=kamera internetowa;router=router;cable=kabel;plug=wtyczka;socket=gniazdko;adapter=przejściówka;memory=pamięć;hard drive=dysk twardy;memory stick=pendrive;processor=procesor;touchscreen=ekran dotykowy;button=przycisk;icon=ikona;desktop=pulpit;folder=folder;file=plik;app=aplikacja;program=program;operating system=system operacyjny;database=baza danych;server=serwer;cloud=chmura;internet=internet;connection=połączenie;wireless=bezprzewodowy;signal=sygnał;link=odnośnik;search engine=wyszukiwarka;account=konto;profile=profil;email=e-mail;inbox=skrzynka odbiorcza;attachment=załącznik;spam=spam;notification=powiadomienie;privacy=prywatność;security=bezpieczeństwo;virus=wirus;firewall=zapora;hacker=haker;encryption=szyfrowanie;bug=błąd w programie;crash=zawiesić się;freeze=zaciąć się;restart=uruchomić ponownie;switch on=włączyć;switch off=wyłączyć;charge=ładować;click=kliknąć;scroll=przewijać;swipe=przesunąć palcem;tap=stuknąć;zoom in=przybliżyć;copy=kopiować;paste=wklejać;save=zapisywać;print=drukować;share=udostępniać;send=wysyłać;receive=otrzymywać;install=instalować;uninstall=odinstalować;upgrade=ulepszyć;sign up=zarejestrować się;log out=wylogować się;browse=przeglądać;search=szukać;stream=odtwarzać online;store=przechowywać;sync=synchronizować;artificial intelligence=sztuczna inteligencja;data=dane;code=kod;developer=programista;user=użytkownik', 'Dom': 'house=dom;flat=mieszkanie;building=budynek;room=pokój;living room=salon;dining room=jadalnia;hall=przedpokój;attic=strych;basement=piwnica;garage=garaż;balcony=balkon;terrace=taras;yard=podwórko;fence=płot;gate=brama;chimney=komin;gutter=rynna;front door=drzwi wejściowe;doorbell=dzwonek;doormat=wycieraczka;lock=zamek;handle=klamka;window sill=parapet;blinds=żaluzje;radiator=grzejnik;heating=ogrzewanie;boiler=piec, bojler;light bulb=żarówka;lamp=lampa;switch=włącznik;socket=gniazdko;sofa=kanapa;armchair=fotel;coffee table=ława;bookcase=regał;chest of drawers=komoda;cupboard=szafka;bedside table=szafka nocna;mattress=materac;duvet=kołdra;sheet=prześcieradło;pillowcase=poszewka;cushion=poduszka ozdobna;rug=dywanik;vase=wazon;frame=ramka;clock=zegar;cooker=kuchenka;freezer=zamrażarka;dishwasher=zmywarka;microwave=mikrofalówka;kettle=czajnik;toaster=toster;pan=patelnia;pot=garnek;lid=pokrywka;bowl=miska;mug=kubek;glass=szklanka;tray=taca;bathtub=wanna;toilet=toaleta;washbasin=umywalka;toothbrush=szczoteczka do zębów;soap=mydło;sponge=gąbka;bucket=wiadro;mop=mop;dustpan=szufelka;iron=żelazko;ironing board=deska do prasowania;laundry=pranie;hanger=wieszak;ladder=drabina;hammer=młotek;nail=gwóźdź;screw=śruba;screwdriver=śrubokręt;drill=wiertarka;tidy up=sprzątać;do the dishes=zmywać naczynia;mortgage=kredyt hipoteczny;landlord=właściciel wynajmujący;tenant=najemca', 'Podróże': 'trip=wycieczka;flight=lot;airport=lotnisko;plane=samolot;gate=bramka;departure=odlot, odjazd;arrival=przylot, przyjazd;check-in=odprawa;security control=kontrola bezpieczeństwa;customs=odprawa celna;border=granica;passport=paszport;visa=wiza;ID card=dowód osobisty;suitcase=walizka;backpack=plecak;hand luggage=bagaż podręczny;aisle seat=miejsce przy przejściu;window seat=miejsce przy oknie;seat belt=pas bezpieczeństwa;take off=startować;land=lądować;board=wsiadać na pokład;layover=przesiadka z postojem;connection=połączenie;cancel=odwołać;miss=spóźnić się na;train station=dworzec kolejowy;bus stop=przystanek;underground=metro;tram=tramwaj;ferry=prom;taxi rank=postój taksówek;fare=opłata za przejazd;timetable=rozkład jazdy;single ticket=bilet w jedną stronę;change=przesiadać się;get on=wsiadać;get off=wysiadać;car hire=wynajem samochodu;petrol station=stacja benzynowa;motorway=autostrada;junction=skrzyżowanie;roundabout=rondo;traffic lights=sygnalizacja świetlna;traffic jam=korek;parking=parking;driving licence=prawo jazdy;hotel=hotel;hostel=schronisko młodzieżowe;guesthouse=pensjonat;campsite=kemping;tent=namiot;reception=recepcja;single room=pokój jednoosobowy;double room=pokój dwuosobowy;full board=pełne wyżywienie;half board=dwa posiłki dziennie;check out=wymeldować się;room service=obsługa pokojowa;key card=karta do pokoju;sightseeing=zwiedzanie;tourist=turysta;guide=przewodnik;guidebook=przewodnik książkowy;map=mapa;museum=muzeum;castle=zamek;cathedral=katedra;old town=stare miasto;square=plac;market=targ;souvenir=pamiątka;view=widok;seaside=wybrzeże;beach=plaża;sunscreen=krem z filtrem;currency=waluta;exchange rate=kurs wymiany;cash=gotówka;cash machine=bankomat;abroad=za granicą;journey=podróż;destination=cel podróży;travel insurance=ubezpieczenie podróżne;pack=pakować się;unpack=rozpakować się;go straight on=iść prosto;turn left=skręcić w lewo;turn right=skręcić w prawo;lost=zagubiony', 'Potoczne': "what's up=co słychać;cheers=dzięki, na zdrowie;my bad=mój błąd;no way=nie ma mowy;fair enough=niech będzie;never mind=nieważne;you bet=no jasne;hang on=poczekaj;chill out=wyluzować;freak out=spanikować;mess up=schrzanić;show up=zjawić się;turn down=odrzucić;put off=odkładać;end up=skończyć jako;get along=dogadywać się;catch up=nadrobić zaległości;drop by=wpaść z wizytą;bring up=poruszyć temat;come up with=wymyślić;put up with=znosić;work out=ćwiczyć, udać się;break up=zerwać;make up=pogodzić się;look after=opiekować się;pick up=odebrać;drop off=podrzucić;hit the road=ruszać w drogę;hit the sack=iść spać;under the weather=niezbyt zdrowy;once in a blue moon=od wielkiego dzwonu;cost an arm and a leg=kosztować majątek;break a leg=połamania nóg;spill the beans=wygadać się;let the cat out of the bag=zdradzić sekret;the ball is in your court=twój ruch;bite the bullet=zacisnąć zęby;hit the nail on the head=trafić w sedno;beat about the bush=owijać w bawełnę;on cloud nine=w siódmym niebie;feel blue=mieć chandrę;pull someone's leg=nabierać kogoś;keep an eye on=mieć na oku;get cold feet=stchórzyć;in a nutshell=w skrócie;better late than never=lepiej późno niż wcale;so far so good=jak dotąd dobrze;speak of the devil=o wilku mowa;sleep on it=przespać się z tym;cut corners=iść na skróty;miss the boat=przegapić okazję;rain cats and dogs=lać jak z cebra;couch potato=kanapowiec;piece of advice=rada;big deal=wielka sprawa;no big deal=nic wielkiego;take it easy=nie przejmuj się;make sense=mieć sens;I'm broke=jestem spłukany;I'm starving=umieram z głodu;I'm knackered=padam z nóg;gutted=zdruzgotany;dodgy=podejrzany;posh=elegancki, z wyższych sfer;cheeky=bezczelny;mate=kumpel;bloke=facet;quid=funt (potocznie);loo=kibelek;telly=telewizor;fancy=mieć ochotę na;reckon=sądzić;nick=zwędzić;skive=wagarować;moan=marudzić;gossip=plotkować;show off=popisywać się;wind up=wkurzać;sort out=załatwić;hang in there=trzymaj się;you're kidding=żartujesz;it's up to you=zależy od ciebie;go for it=śmiało;I'm in=wchodzę w to;count me out=beze mnie;good for you=brawo dla ciebie;what a shame=jaka szkoda;not my cup of tea=nie moja bajka;long story short=krótko mówiąc"};
+for(const k in Z){const have=new Set(D[k].split('\n').map(l=>l.split('|')[0]));D[k]+=Z[k].split(';').map(x=>x.split('=')).filter(a=>!have.has(a[0])).map(a=>'\n'+a.join('|')).join('')}
+let cat='A1',mode='Fiszki',queue=[],cur,open=false,known={};
+try{known=JSON.parse(localStorage.getItem('slowka'))||{}}catch(e){}
+const $=id=>document.getElementById(id);
+const list=c=>D[c].split('\n').map(l=>l.split('|'));
+const mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+const save=()=>{try{localStorage.setItem('slowka',JSON.stringify(known))}catch(e){}};
+function el(tag,text,cls,fn){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;if(fn)e.onclick=fn;return e}
+function chips(id,items,sel,fn){$(id).replaceChildren(...items.map(i=>el('button',i,i===sel?'on':'',()=>fn(i))))}
+function start(){queue=mix(list(cat).filter(w=>!known[w[0]]));next()}
+function next(){cur=queue[0];open=false;draw()}
+function say(){if(!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(cur[0]);u.lang='en-GB';u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}
+function answer(ok){queue.shift();if(ok){known[cur[0]]=1;save()}else queue.splice(3,0,cur);next()}
+function draw(){
+chips('cats',Object.keys(D),cat,c=>{cat=c;start()});
+chips('modes',['Fiszki','Quiz','Lista'],mode,m=>{mode=m;start()});
+const all=list(cat),n=all.filter(w=>known[w[0]]).length,v=$('view');
+$('bar').value=n/all.length;$('stat').textContent=`Umiesz ${n} z ${all.length} słówek`;
+v.replaceChildren();
+if(mode==='Lista'){all.forEach(w=>{const r=el('div','','item');r.append(el('b',(known[w[0]]?'✓ ':'')+w[0]),el('span',w[1]));v.append(r)});return}
+if(!cur){const c=el('div','','card');c.append(el('div','Brawo!','word'),el('div','Cały zestaw opanowany. Wybierz inny albo powtórz ten.'));
+v.append(c,el('button','Powtórz zestaw','',()=>{all.forEach(w=>delete known[w[0]]);save();start()}));return}
+const card=el('div','','card');card.append(el('div',cur[0],'word'));
+const listen=el('button','🔊 Posłuchaj','',say);
+if(mode==='Fiszki'){
+if(open)card.append(el('div',cur[1],'tr'),el('div',cur[2]||'','mute'));
+v.append(card,listen);
+const r=el('div','','row');
+if(open)r.append(el('button','Jeszcze nie','no',()=>answer(false)),el('button','Umiem','ok',()=>answer(true)));
+else{const b=el('button','Pokaż tłumaczenie','on',()=>{open=true;draw()});b.style.gridColumn='1/-1';r.append(b)}
+v.append(r);
+}else{
+const opts=mix([cur[1],...mix(all.filter(w=>w!==cur)).slice(0,3).map(w=>w[1])]);
+const box=el('div','','opts');let done=false;
+opts.forEach(o=>box.append(el('button',o,'',ev=>{
+if(done)return;done=true;const ok=o===cur[1];
+ev.target.className=ok?'ok':'no';
+[...box.children].forEach(b=>{if(b.textContent===cur[1])b.className='ok'});
+card.append(el('div',cur[2]||'','mute'));
+box.append(el('button','Dalej','on',()=>answer(ok)));
+})));
+v.append(card,listen,box);
+}}
+start();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
